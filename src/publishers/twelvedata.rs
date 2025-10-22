@@ -246,11 +246,22 @@ fn transform(data: &TwelvedataPrices) -> MarketResult<MarketSeries> {
         let date = match data.meta.interval.as_str() {
             "1day" | "1week" | "1month" => NaiveDateTime::parse_from_str(&series.datetime, "%Y-%m-%d")
                 .map_err(|e| {
-                    MarketError::ParsingError(format!("Unable to parse Volume field: {}", e))
+                    MarketError::ParsingError(format!("Unable to parse datetime field: {}", e))
                 })?,
-            _ => NaiveDateTime::parse_from_str(&series.datetime, "%Y-%m-%d %H:%M:%S").map_err(|e| {
-                MarketError::ParsingError(format!("Unable to parse Volume field: {}", e))
-            })?,
+            _ => {
+                let ret = match NaiveDateTime::parse_from_str(&series.datetime, "%Y-%m-%d %H:%M:%S") {
+                    Ok(r) => {
+                        //tracing::info!("converted date {} to {}", &series.datetime, r.to_string());
+                        r
+                    },
+                    Err(_) => 
+                        NaiveDateTime::parse_from_str(&series.datetime, "%Y-%m-%d")
+                        .map_err(|e| {
+                            MarketError::ParsingError(format!("Unable to parse datetime field: {}", e))
+                        })?,
+                };
+                ret
+            },
         };
         data_series.push(Series {
             date,
